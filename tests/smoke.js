@@ -1,0 +1,42 @@
+// Controlli rapidi dell'app (src/) in Chromium. Uso: node tests/smoke.js <stato.json>
+// Il file con i dati resta fuori dal repository: contiene i dati personali.
+const { chromium } = require(process.env.PW || 'playwright');
+const fs = require('fs'), path = require('path');
+const SRC = path.resolve(__dirname, '../src'), DATA = fs.readFileSync(process.argv[2], 'utf8');
+let fails = 0; const check = (n, ok, info) => { if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok || info == null ? '' : '  → ' + JSON.stringify(info).slice(0, 300))) };
+async function open(b, vp) {
+  const pg = await b.newPage({ viewport: vp || { width: 390, height: 1000 } }); pg.errors = [];
+  pg.on('pageerror', e => pg.errors.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) pg.errors.push(m.text()) });
+  await pg.addInitScript(s => localStorage.setItem('decklab-bbx-state', s), DATA);
+  const page = path.join(SRC, '_test.html');
+  fs.writeFileSync(page, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + fs.readFileSync(path.join(SRC, 'index.html'), 'utf8') + '</body></html>');
+  await pg.goto('file://' + page); await pg.waitForTimeout(400); return pg;
+}
+const go = (pg, t) => pg.evaluate(t => { tab = t; render() }, t);
+(async () => {
+  const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+  for (const vp of [{ width: 390, height: 1000 }, { width: 1280, height: 900 }]) {
+    const pg = await open(b, vp);
+    for (const t of ['salvati', 'deck', 'allena', 'tornei', 'pezzi', 'meta']) {
+      await go(pg, t); const r = await pg.evaluate(() => [document.getElementById('main').innerText.length, document.documentElement.scrollWidth > innerWidth + 1]);
+      check(`scheda ${t} a ${vp.width}px`, r[0] > 50 && !r[1], r);
+    }
+    check(`nessun errore a ${vp.width}px`, !pg.errors.length, pg.errors); await pg.close();
+  }
+  // allenamento: da una lama col ratchet integrato a una senza, il ratchet va scelto prima di segnare
+  const pg = await open(b); await go(pg, 'allena');
+  const ids = await pg.evaluate(() => ({ glory: S.parts.find(p => p.type === 'blade' && p.integrated && !p.avoid).id, normal: S.parts.find(p => p.type === 'blade' && !p.integrated && !p.avoid && (+p.qty || 0) > 0).id }));
+  await pg.evaluate(() => { S.train.cur.b = { mine: true }; render() });
+  await pg.selectOption('select[data-tr="b"][data-cf="blade"]', ids.glory); await pg.waitForTimeout(60);
+  const bit = await pg.$$eval('select[data-tr="b"][data-cf="bit"] option', o => o.map(x => x.value).filter(Boolean)[0]);
+  await pg.selectOption('select[data-tr="b"][data-cf="bit"]', bit); await pg.waitForTimeout(60);
+  await pg.selectOption('select[data-tr="b"][data-cf="blade"]', ids.normal); await pg.waitForTimeout(60);
+  const st = await pg.evaluate(() => [document.querySelector('[data-act="tr-pt"]').disabled, /scegli[^.]*il ratchet/i.test(document.getElementById('main').innerText)]);
+  check('allenamento: senza ratchet non si segna e compare l\'avviso', st[0] && st[1], st);
+  const r = await pg.$$eval('select[data-tr="b"][data-cf="ratchet"] option', o => o.map(x => x.value).filter(Boolean)[0]);
+  await pg.selectOption('select[data-tr="b"][data-cf="ratchet"]', r); await pg.waitForTimeout(60);
+  check('allenamento: col ratchet scelto si può segnare', await pg.evaluate(() => !document.querySelector('[data-act="tr-pt"]').disabled || !S.train.cur.a.blade));
+  check('allenamento senza errori', !pg.errors.length, pg.errors);
+  fs.unlinkSync(path.join(SRC, '_test.html')); await b.close();
+  console.log(fails ? `\n${fails} controlli falliti` : '\ntutto a posto'); process.exit(fails ? 1 : 0);
+})();

@@ -112,7 +112,7 @@ function vStats(){
     const part=S.parts.find(q=>q.type==="blade"&&q.name===blade);
     let body="";
     if(open){
-      const cfg=new Map(); list.forEach(r=>{ const k=[r.ratchet||"integrato", r.bit||"?"].join(" · "); const a=cfg.get(k)||[]; a.push(r); cfg.set(k,a) });
+      const cfg=new Map(); list.forEach(r=>{ const k=[r.ratchet||(isIntegrated(r.combo.blade)?"integrato":"ratchet ?"), r.bit||"?"].join(" · "); const a=cfg.get(k)||[]; a.push(r); cfg.set(k,a) });
       const big=[...cfg.entries()].filter(([,l])=>l.length>=10).sort((a,b)=>b[1].length-a[1].length);
       const small=[...cfg.entries()].filter(([,l])=>l.length<10);
       const fin=FINISH.map(([f,l])=>{ const w=list.filter(r=>!r.draw&&r.won&&r.f===f).length, x=list.filter(r=>!r.draw&&!r.won&&r.f===f).length; return {l,w,x} });
@@ -155,7 +155,7 @@ function chartHover(e){
   xh.setAttribute("x1",X); xh.setAttribute("x2",X); xh.setAttribute("visibility","visible"); hv.setAttribute("cx",X); hv.setAttribute("cy",Y); hv.setAttribute("visibility","visible");
   if(!tipEl){ tipEl=document.createElement("div"); tipEl.className="ctip"; document.body.appendChild(tipEl) }
   const p=pts[i], rr=p.r; const d=new Date(rr.t).toLocaleDateString("it-IT");
-  tipEl.innerHTML=`<b>Scontro ${p.n}</b> · ${rr.won?"vinto":"perso"}${rr.f&&rr.f!=="draw"?` (${(FINISH.find(x=>x[0]===rr.f)||[,""])[1]})`:""}<br>${esc(rr.ratchet||"integrato")} ${esc(rr.bit||"")}<br>${d} · ${rr.src==="torneo"?esc(rr.ev||"torneo"):"allenamento"}<br>peso <span class="mono">${String(Math.round((rr.wt??1)*100)/100).replace(".",",")}</span>${rr.arena==="hasbro"?" · Hasbro":""}<br>${p.deck?`stima del deck <span class="mono">${p.v}%</span>`:`stima recente <span class="mono">${p.v}%</span>`}`;
+  tipEl.innerHTML=`<b>Scontro ${p.n}</b> · ${rr.won?"vinto":"perso"}${rr.f&&rr.f!=="draw"?` (${(FINISH.find(x=>x[0]===rr.f)||[,""])[1]})`:""}<br>${esc(rr.ratchet||(isIntegrated(rr.combo.blade)?"integrato":"ratchet ?"))} ${esc(rr.bit||"")}<br>${d} · ${rr.src==="torneo"?esc(rr.ev||"torneo"):"allenamento"}<br>peso <span class="mono">${String(Math.round((rr.wt??1)*100)/100).replace(".",",")}</span>${rr.arena==="hasbro"?" · Hasbro":""}<br>${p.deck?`stima del deck <span class="mono">${p.v}%</span>`:`stima recente <span class="mono">${p.v}%</span>`}`;
   tipEl.hidden=false; const tx=Math.min(window.innerWidth-200, e.clientX+12); tipEl.style.left=tx+"px"; tipEl.style.top=(e.clientY+14)+"px";
 }
 document.addEventListener("mousemove", chartHover);

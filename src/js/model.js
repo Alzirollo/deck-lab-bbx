@@ -25,7 +25,7 @@ const nm = (type, v) => { const p=ref(type, v); return p ? p.name : (v||"") };
 const bitShort = v => { const p=ref("bit", v); return p ? (p.code||p.name) : (v||"") };
 const isIntegrated = blade => { const p=ref("blade", blade); return !!(p && p.integrated) };
 // Una combo mia scritta per esteso: "Wand Wizard 1-60 H"
-const comboText = c => c && c.blade ? `${nm("blade",c.blade)} ${c.ratchet?nm("ratchet",c.ratchet):"integrato"} ${c.bit?bitShort(c.bit):""}`.trim() : "—";
+const comboText = c => c && c.blade ? `${nm("blade",c.blade)} ${c.ratchet?nm("ratchet",c.ratchet):(isIntegrated(c.blade)?"integrato":"ratchet ?")} ${c.bit?bitShort(c.bit):""}`.trim() : "—";
 const comboNames = c => c && c.blade ? {lama:nm("blade",c.blade), ratchet:c.ratchet?nm("ratchet",c.ratchet):"integrato", punta:c.bit?nm("bit",c.bit):""} : null;
 // Chiave di una configurazione esatta (lama + ratchet + punta), per le statistiche
 const comboId = c => c && c.blade ? [refId("blade",c.blade), c.ratchet?refId("ratchet",c.ratchet):"", c.bit?refId("bit",c.bit):""].join("|") : "";

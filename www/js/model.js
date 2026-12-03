@@ -50,7 +50,7 @@ const isIntegrated = (blade) => {
   const p = ref("blade", blade);
   return !!(p && p.integrated);
 };
-const comboText = (c) => c && c.blade ? `${nm("blade", c.blade)} ${c.ratchet ? nm("ratchet", c.ratchet) : "integrato"} ${c.bit ? bitShort(c.bit) : ""}`.trim() : "\u2014";
+const comboText = (c) => c && c.blade ? `${nm("blade", c.blade)} ${c.ratchet ? nm("ratchet", c.ratchet) : isIntegrated(c.blade) ? "integrato" : "ratchet ?"} ${c.bit ? bitShort(c.bit) : ""}`.trim() : "\u2014";
 const comboNames = (c) => c && c.blade ? { lama: nm("blade", c.blade), ratchet: c.ratchet ? nm("ratchet", c.ratchet) : "integrato", punta: c.bit ? nm("bit", c.bit) : "" } : null;
 const comboId = (c) => c && c.blade ? [refId("blade", c.blade), c.ratchet ? refId("ratchet", c.ratchet) : "", c.bit ? refId("bit", c.bit) : ""].join("|") : "";
 const fromBuilt = (c) => ({ blade: c.b.id, ratchet: c.r.id === "int" ? "" : c.r.id, bit: c.t.id });

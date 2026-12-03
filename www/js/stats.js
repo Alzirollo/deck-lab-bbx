@@ -186,7 +186,7 @@ function vStats() {
     if (open) {
       const cfg = /* @__PURE__ */ new Map();
       list.forEach((r) => {
-        const k = [r.ratchet || "integrato", r.bit || "?"].join(" \xB7 ");
+        const k = [r.ratchet || (isIntegrated(r.combo.blade) ? "integrato" : "ratchet ?"), r.bit || "?"].join(" \xB7 ");
         const a = cfg.get(k) || [];
         a.push(r);
         cfg.set(k, a);
@@ -261,7 +261,7 @@ function chartHover(e) {
   }
   const p = pts[i], rr = p.r;
   const d = new Date(rr.t).toLocaleDateString("it-IT");
-  tipEl.innerHTML = `<b>Scontro ${p.n}</b> \xB7 ${rr.won ? "vinto" : "perso"}${rr.f && rr.f !== "draw" ? ` (${(FINISH.find((x2) => x2[0] === rr.f) || [, ""])[1]})` : ""}<br>${esc(rr.ratchet || "integrato")} ${esc(rr.bit || "")}<br>${d} \xB7 ${rr.src === "torneo" ? esc(rr.ev || "torneo") : "allenamento"}<br>peso <span class="mono">${String(Math.round(((_a = rr.wt) != null ? _a : 1) * 100) / 100).replace(".", ",")}</span>${rr.arena === "hasbro" ? " \xB7 Hasbro" : ""}<br>${p.deck ? `stima del deck <span class="mono">${p.v}%</span>` : `stima recente <span class="mono">${p.v}%</span>`}`;
+  tipEl.innerHTML = `<b>Scontro ${p.n}</b> \xB7 ${rr.won ? "vinto" : "perso"}${rr.f && rr.f !== "draw" ? ` (${(FINISH.find((x2) => x2[0] === rr.f) || [, ""])[1]})` : ""}<br>${esc(rr.ratchet || (isIntegrated(rr.combo.blade) ? "integrato" : "ratchet ?"))} ${esc(rr.bit || "")}<br>${d} \xB7 ${rr.src === "torneo" ? esc(rr.ev || "torneo") : "allenamento"}<br>peso <span class="mono">${String(Math.round(((_a = rr.wt) != null ? _a : 1) * 100) / 100).replace(".", ",")}</span>${rr.arena === "hasbro" ? " \xB7 Hasbro" : ""}<br>${p.deck ? `stima del deck <span class="mono">${p.v}%</span>` : `stima recente <span class="mono">${p.v}%</span>`}`;
   tipEl.hidden = false;
   const tx = Math.min(window.innerWidth - 200, e.clientX + 12);
   tipEl.style.left = tx + "px";

@@ -34,7 +34,10 @@ function vTrain(){
   const oppInp=x=>["blade","ratchet","bit"].map(type=>`<input data-tr="b" data-cf="${type}" data-ac="${type}" autocomplete="off" value="${esc(x[type]||"")}" placeholder="${TYPE_LABEL[type]} (se la sai)" aria-label="${TYPE_LABEL[type]} avversaria" style="flex:1;min-width:120px">`).join("");
   const names=type=>[...new Set([...(meta()[type]||[]).map(r=>r[0]), ...S.parts.filter(p=>p.type===type).map(p=>p.name)])];
 
-  const ready=c.a.blade && (c.b.mine===false || c.b.blade);
+  // una combo mia si registra solo completa: lama, ratchet (se non è integrato) e punta
+  const missing=(x,lab)=>{ if(!x.blade) return [`la lama ${lab}`]; const m=[]; if(!x.ratchet && !isIntegrated(x.blade)) m.push(`il ratchet di ${nm("blade",x.blade)}`); if(!x.bit) m.push(`la punta di ${nm("blade",x.blade)}`); return m };
+  const miss=[...missing(c.a,"della combo A"), ...(c.b.mine===false?[]:missing(c.b,"della combo B"))];
+  const ready=!miss.length;
   // scontri della sessione; se hai scambiato A e B, i lati si leggono al contrario
   const flipS=x=>x==="a"?"b":x==="b"?"a":x;
   const cur=log.filter(e=>e.sid===c.sid).map(e=>comboKey({...e.a,mine:true})===comboKey({...c.a,mine:true})?e:{...e, side:flipS(e.side), ...(e.first?{first:flipS(e.first)}:{})});
@@ -70,7 +73,7 @@ function vTrain(){
 
   <section class="panel">
     <div class="deck-head"><h3>${esc(nameA)} contro ${esc(nameB)}</h3><span class="chip">${esc(ARENAS.find(x=>x[0]===c.arena)[1])}</span></div>
-    ${ready?"":`<p class="note">Scegli almeno la lama della combo A${c.b.mine!==false?" e della combo B":""} per iniziare.</p>`}
+    ${ready?"":`<p class="note">Per segnare gli scontri scegli ${miss.join(", ")}.</p>`}
     <div class="row" style="justify-content:center;gap:18px">
       <div class="stat" style="text-align:center"><span class="small muted">A vince</span><b style="font-size:40px">${T.a}</b></div>
       <span class="muted" style="font-size:26px">–</span>
