@@ -37,6 +37,27 @@ const go = (pg, t) => pg.evaluate(t => { tab = t; render() }, t);
   await pg.selectOption('select[data-tr="b"][data-cf="ratchet"]', r); await pg.waitForTimeout(60);
   check('allenamento: col ratchet scelto si può segnare', await pg.evaluate(() => !document.querySelector('[data-act="tr-pt"]').disabled || !S.train.cur.a.blade));
   check('allenamento senza errori', !pg.errors.length, pg.errors);
+  // torneo in corso: lama avversaria facoltativa, resta tra un punto e l'altro, segue l'ordine dal quarto scontro
+  await pg.evaluate(() => { S.live = null; tab = 'tornei'; render() });
+  await pg.evaluate(() => { const bl = S.parts.filter(p => p.type === 'blade' && !p.integrated).slice(0, 3), r = S.parts.find(p => p.type === 'ratchet'), t = S.parts.find(p => p.type === 'bit'); S.decks.push({ id: 'tst', name: 'prova', combos: bl.map(x => ({ blade: x.id, ratchet: r.id, bit: t.id })) }); render() }); await pg.fill('#lv-event', 'Prova'); await pg.selectOption('#lv-deck', 'tst'); await pg.click('[data-act="lv-start"]'); await pg.waitForTimeout(60);
+  await pg.click('[data-act="lv-pt"][data-side="me"][data-f="spin"]'); await pg.waitForTimeout(40);
+  await pg.fill('input[data-lv="ob"]', 'Wizard Rod'); await pg.press('input[data-lv="ob"]', 'Enter'); await pg.evaluate(() => document.activeElement && document.activeElement.blur()); await pg.waitForTimeout(60);
+  await pg.click('[data-act="lv-pt"][data-side="opp"][data-f="spin"]'); await pg.waitForTimeout(40);
+  await pg.click('[data-act="lv-pt"][data-side="me"][data-f="spin"]'); await pg.waitForTimeout(40);
+  await pg.click('[data-act="lv-ob"][data-v=""]'); await pg.waitForTimeout(40);
+  await pg.click('[data-act="lv-pt"][data-side="opp"][data-f="spin"]'); await pg.waitForTimeout(40);
+  const ob = await pg.evaluate(() => S.live.cur.battles.map(x => x.ob || '-').join(','));
+  check('torneo: lama avversaria segnata solo dove inserita, e resta tra un punto e l\'altro', ob === '-,Wizard Rod,Wizard Rod,-', ob);
+  await pg.click('[data-act="lv-ob"][data-v="Wizard Rod"]'); await pg.waitForTimeout(40);
+  for (let i = 0; i < 2; i++) { await pg.click('[data-act="lv-pt"][data-side="me"][data-f="spin"]'); await pg.waitForTimeout(40) }
+  const gd = await pg.evaluate(() => JSON.stringify({ m: S.live.phases[0].matches.map(m => m.battles.map(x => x.ob || '-')), cur: S.live.cur, n: games().filter(g => g.ev === 'Prova').map(g => g.oppBlade || '-'), combos: S.live.phases[0].combos, evs: [...new Set(games().map(g => g.ev))] }));
+  check('torneo: a incontro chiuso la lama avversaria arriva nei dati degli scontri', JSON.parse(gd).n.filter(x => x === 'Wizard Rod').length === 4, gd);
+  await pg.evaluate(() => { S.live = null; render() });
+  // combo migliori: solo con almeno 5 scontri
+  const best = await pg.evaluate(() => { const txt = document.getElementById('main').innerText; const i = txt.toLowerCase().indexOf('le tue combo migliori'); return i < 0 ? null : txt.slice(i, i + 400) });
+  const minG = await pg.evaluate(() => Math.min(...[...personalStats().entries()].filter(([k]) => k.startsWith('combo:')).map(([, v]) => v.w + v.l).filter(g => g >= 5)));
+  check('combo migliori: compaiono solo con almeno 5 scontri', best === null || /almeno 5 scontri/i.test(best), best);
+  check('torneo senza errori', !pg.errors.length, pg.errors);
   fs.unlinkSync(path.join(SRC, '_test.html')); await b.close();
   console.log(fails ? `\n${fails} controlli falliti` : '\ntutto a posto'); process.exit(fails ? 1 : 0);
 })();

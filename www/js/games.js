@@ -25,7 +25,7 @@ function games() {
     (phases || []).forEach((ph, pi) => {
       const bt = (ph.matches || []).flatMap((m) => m.battles || []);
       if (bt.length) {
-        (ph.matches || []).forEach((m, mi) => (m.battles || []).forEach((b, bi) => push((ph.combos || [])[b.bey], b.side === "me", b.side === "draw", b.f, t0 + pi * 1e5 + mi * 1e3 + bi, "torneo", { ev: label })));
+        (ph.matches || []).forEach((m, mi) => (m.battles || []).forEach((b, bi) => push((ph.combos || [])[b.bey], b.side === "me", b.side === "draw", b.f, t0 + pi * 1e5 + mi * 1e3 + bi, "torneo", __spreadValues({ ev: label }, b.ob ? { oppBlade: b.ob } : {}))));
         return;
       }
       const w = +ph.wins || 0, l = +ph.losses || 0;

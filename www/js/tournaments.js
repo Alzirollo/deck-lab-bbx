@@ -87,11 +87,20 @@ function startLive() {
   render();
   window.scrollTo({ top: 0 });
 }
+function vOppBlade(cur) {
+  const seen = [...new Set((cur.battles || []).map((b) => b.ob).filter(Boolean))];
+  const chip = (v) => `<button class="btn ${cur.ob === v ? "primary" : "ghost"}" data-act="lv-ob" data-v="${esc(v)}" style="padding:4px 10px">${esc(v)}</button>`;
+  return `<div class="stack" style="gap:6px"><span class="small muted">Lama avversaria in campo (facoltativa)</span>
+    <div class="row" style="gap:6px;align-items:center"><input data-lv="ob" data-ac="blade" autocomplete="off" value="${esc(cur.ob || "")}" placeholder="es. Wizard Rod" aria-label="Lama avversaria in campo" style="flex:1;min-width:140px;max-width:240px">
+    ${seen.map(chip).join("")}${cur.ob ? `<button class="btn ghost" data-act="lv-ob" data-v="" aria-label="Togli la lama avversaria" style="padding:4px 10px">\u2715</button>` : ""}</div></div>`;
+}
 function addBattle(side, f) {
   const L = S.live, ph = livePhase(), cur = L.cur;
   const fin = FINISH.find((x) => x[0] === f);
-  cur.battles.push({ bey: cur.bey, side, f, pts: side === "draw" ? 0 : fin[2] });
+  cur.battles.push(__spreadValues({ bey: cur.bey, side, f, pts: side === "draw" ? 0 : fin[2] }, cur.ob ? { ob: cur.ob } : {}));
   cur.bey = (cur.bey + 1) % 3;
+  const back = cur.battles[cur.battles.length - 3];
+  if (back && back.ob) cur.ob = back.ob;
   const [me, them] = matchScore(cur);
   if (me >= ph.target || them >= ph.target) {
     ph.matches.push({ opp: cur.opp.trim() || `Avversario ${ph.matches.length + 1}`, battles: cur.battles, me, them, won: me > them });
@@ -157,6 +166,7 @@ function vLive() {
         <div class="stat" style="text-align:center"><span class="small muted">${esc(cur.opp || "Avversario")}</span><b style="font-size:44px">${them}</b></div>
       </div>
       <div class="stack" style="gap:6px"><span class="small muted">Trottola in campo</span><div class="row" style="flex-wrap:nowrap;gap:6px">${[0, 1, 2].map(beyBtn).join("")}</div></div>
+      ${vOppBlade(cur)}
       <div class="stack" style="gap:6px"><span class="small muted">Punto mio</span><div class="row" style="gap:6px">${finBtns("me")}</div></div>
       <div class="stack" style="gap:6px"><span class="small muted">Punto dell'avversario</span><div class="row" style="gap:6px">${finBtns("opp")}</div></div>
       <div class="row">
@@ -165,7 +175,7 @@ function vLive() {
         <button class="btn ghost" data-act="lv-forfeit" data-won="1">Vinto a tavolino</button>
         <button class="btn ghost" data-act="lv-forfeit" data-won="0">Perso a tavolino</button>
       </div>
-      ${cur.battles.length ? `<div class="row" style="gap:6px">${cur.battles.map((b) => `<span class="chip ${b.side === "me" ? "good" : b.side === "opp" ? "bad" : ""}">${b.bey + 1} \xB7 ${b.side === "draw" ? "pari" : (b.side === "me" ? "tu " : "lui ") + FINISH.find((x) => x[0] === b.f)[1]}</span>`).join("")}</div>` : ""}
+      ${cur.battles.length ? `<div class="row" style="gap:6px">${cur.battles.map((b) => `<span class="chip ${b.side === "me" ? "good" : b.side === "opp" ? "bad" : ""}">${b.bey + 1} \xB7 ${b.side === "draw" ? "pari" : (b.side === "me" ? "tu " : "lui ") + FINISH.find((x) => x[0] === b.f)[1]}${b.ob ? ` \xB7 vs ${esc(b.ob)}` : ""}</span>`).join("")}</div>` : ""}
     </div>
 
     ${vPhaseList("live")}
@@ -198,6 +208,12 @@ function liveClick(a, b) {
     render();
     return true;
   }
+  if (a === "lv-ob") {
+    L.cur.ob = b.dataset.v || "";
+    save();
+    render();
+    return true;
+  }
   if (a === "lv-pt") {
     addBattle(b.dataset.side, b.dataset.f);
     return true;
@@ -210,13 +226,14 @@ function liveClick(a, b) {
     if (L.cur.battles.length) {
       const x = L.cur.battles.pop();
       L.cur.bey = x.bey;
+      L.cur.ob = x.ob || "";
     } else {
       const ph = livePhase();
       const m = ph.matches.pop();
       if (m) {
         const bt = m.battles || [];
         const x = bt.pop();
-        L.cur = { opp: m.opp, battles: bt, bey: x ? x.bey : 0 };
+        L.cur = { opp: m.opp, battles: bt, bey: x ? x.bey : 0, ob: x && x.ob || "" };
       }
     }
     save();
@@ -282,6 +299,12 @@ function liveChange(t) {
   if (t.dataset.lv === "opp") {
     L.cur.opp = t.value;
     save();
+    return true;
+  }
+  if (t.dataset.lv === "ob") {
+    L.cur.ob = t.value.trim();
+    save();
+    render();
     return true;
   }
   if (t.dataset.lv === "place" || t.dataset.lv === "players") {
@@ -638,7 +661,7 @@ function vResults() {
     w += a;
     l += b;
   });
-  const combos = [...st.entries()].filter(([k]) => k.startsWith("combo:")).map(([k, v]) => __spreadProps(__spreadValues({ c: k.slice(6).split("|") }, v), { g: v.w + v.l })).filter((x) => x.g).sort((a, b) => b.w / b.g - a.w / a.g || b.g - a.g).slice(0, 5);
+  const combos = [...st.entries()].filter(([k]) => k.startsWith("combo:")).map(([k, v]) => __spreadProps(__spreadValues({ c: k.slice(6).split("|") }, v), { g: v.w + v.l })).filter((x) => x.g >= 5).sort((a, b) => b.w / b.g - a.w / a.g || b.g - a.g).slice(0, 5);
   const user = S.settings.challonge || "";
   if (!form) form = newForm();
   const d = form;
@@ -653,7 +676,7 @@ function vResults() {
       <div class="stat"><span class="muted small">Incontri vinti / persi</span><b>${w} / ${l}</b></div>
       <div class="stat"><span class="muted small">Percentuale vittorie</span><b>${w + l ? Math.round(w / (w + l) * 100) + "%" : "\u2013"}</b></div>
     </div>
-    ${combos.length ? `<div class="stack"><h3>Le tue combo migliori</h3>${combos.map((x) => `<div class="row" style="justify-content:space-between"><span><b>${esc(nm("blade", x.c[0]))}</b> <span class="mono">${esc(x.c[1] ? nm("ratchet", x.c[1]) : "integrato")} ${esc(bitShort(x.c[2]))}</span></span><span class="mono">${x.w}-${x.l} \xB7 ${Math.round(x.w / x.g * 100)}%</span></div>`).join("")}</div>` : ""}
+    ${combos.length ? `<div class="stack"><h3>Le tue combo migliori <span class="small muted">(almeno 5 scontri)</span></h3>${combos.map((x) => `<div class="row" style="justify-content:space-between"><span><b>${esc(nm("blade", x.c[0]))}</b> <span class="mono">${esc(x.c[1] ? nm("ratchet", x.c[1]) : "integrato")} ${esc(bitShort(x.c[2]))}</span></span><span class="mono">${x.w}-${x.l} \xB7 ${Math.round(x.w / x.g * 100)}%</span></div>`).join("")}</div>` : ""}
   </section>
 
   <section class="panel">
