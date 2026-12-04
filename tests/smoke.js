@@ -58,6 +58,37 @@ const go = (pg, t) => pg.evaluate(t => { tab = t; render() }, t);
   const minG = await pg.evaluate(() => Math.min(...[...personalStats().entries()].filter(([k]) => k.startsWith('combo:')).map(([, v]) => v.w + v.l).filter(g => g >= 5)));
   check('combo migliori: compaiono solo con almeno 5 scontri', best === null || /almeno 5 scontri/i.test(best), best);
   check('torneo senza errori', !pg.errors.length, pg.errors);
+  // modalità (Hells Nether alta/bassa): in allenamento va scelta, e ogni scontro la registra
+  const nether = await pg.evaluate(() => { const p = S.parts.find(p => p.type === 'blade' && p.cat === 'Hells Nether'); return p && [p.id, (p.modes || []).join('/')] });
+  check('modalità: Hells Nether ha alta e bassa dal catalogo', nether && nether[1] === 'alta/bassa', nether);
+  if (nether) {
+    await go(pg, 'allena');
+    await pg.evaluate(() => { S.train.cur.b = { mine: true }; render() });
+    await pg.selectOption('select[data-tr="a"][data-cf="blade"]', nether[0]); await pg.waitForTimeout(60);
+    const bitA = await pg.$$eval('select[data-tr="a"][data-cf="bit"] option', o => o.map(x => x.value).filter(Boolean)[0]);
+    await pg.selectOption('select[data-tr="a"][data-cf="bit"]', bitA); await pg.waitForTimeout(60);
+    await pg.evaluate(() => { const o = S.parts.find(p => p.type === 'blade' && !p.integrated && !p.modes && !p.avoid), r = S.parts.find(p => p.type === 'ratchet' && !p.avoid), t = S.parts.find(p => p.type === 'bit' && !p.avoid); S.train.cur.b = { mine: true, blade: o.id, ratchet: r.id, bit: t.id }; render() });
+    const blocked = await pg.evaluate(() => [document.querySelector('[data-act="tr-pt"]').disabled, /modalità di/i.test(document.getElementById('main').innerText)]);
+    check('modalità: in allenamento senza modalità non si segna', blocked[0] && blocked[1], blocked);
+    await pg.click('[data-act="tr-mode"][data-side="a"][data-v="bassa"]'); await pg.waitForTimeout(40);
+    const sid = await pg.evaluate(() => S.train.cur.sid);
+    await pg.click('[data-act="tr-pt"][data-side="a"][data-f="spin"]'); await pg.waitForTimeout(40);
+    await pg.click('[data-act="tr-mode"][data-side="a"][data-v="alta"]'); await pg.waitForTimeout(40);
+    await pg.click('[data-act="tr-pt"][data-side="b"][data-f="spin"]'); await pg.waitForTimeout(40);
+    const m = await pg.evaluate(s => [S.trainLog.filter(e => e.sid === s).map(e => e.a.mode).join(','), S.train.cur.sid === s], sid);
+    check('modalità: ogni lancio salva la sua, e cambiarla non azzera la sessione', m[0] === 'bassa,alta' && m[1], m);
+    check('modalità: arriva nelle statistiche', await pg.evaluate(() => games().filter(g => g.mode === 'bassa').length >= 1));
+    // torneo: modalità per la trottola in campo
+    await pg.evaluate(id => { const r = S.parts.find(p => p.type === 'ratchet'), t = S.parts.find(p => p.type === 'bit'); const others = S.parts.filter(p => p.type === 'blade' && !p.integrated && !p.avoid).slice(0, 2); S.decks.push({ id: 'tn', name: 'n', combos: [{ blade: id, ratchet: '', bit: t.id }, ...others.map(o => ({ blade: o.id, ratchet: r.id, bit: t.id }))] }); S.live = null; tab = 'tornei'; render() }, nether[0]);
+    await pg.selectOption('#lv-deck', 'tn'); await pg.fill('#lv-event', 'Prova modi'); await pg.click('[data-act="lv-start"]'); await pg.waitForTimeout(60);
+    await pg.click('[data-act="lv-mode"][data-v="alta"]'); await pg.waitForTimeout(40);
+    await pg.click('[data-act="lv-pt"][data-side="me"][data-f="spin"]'); await pg.waitForTimeout(40);   // scontro della trottola 1 (Nether)
+    await pg.click('[data-act="lv-pt"][data-side="me"][data-f="spin"]'); await pg.waitForTimeout(40);   // trottola 2: senza modalità
+    const lb = await pg.evaluate(() => S.live.cur.battles.map(x => x.mode || '-').join(','));
+    check('modalità: nel torneo vale solo per la trottola che ce l\'ha', lb === 'alta,-', lb);
+    await pg.evaluate(() => { S.live = null; S.decks = S.decks.filter(d => d.id !== 'tn'); render() });
+  }
+  check('modalità senza errori', !pg.errors.length, pg.errors);
   fs.unlinkSync(path.join(SRC, '_test.html')); await b.close();
   console.log(fails ? `\n${fails} controlli falliti` : '\ntutto a posto'); process.exit(fails ? 1 : 0);
 })();

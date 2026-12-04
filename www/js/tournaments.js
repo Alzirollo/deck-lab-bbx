@@ -97,7 +97,8 @@ function vOppBlade(cur) {
 function addBattle(side, f) {
   const L = S.live, ph = livePhase(), cur = L.cur;
   const fin = FINISH.find((x) => x[0] === f);
-  cur.battles.push(__spreadValues({ bey: cur.bey, side, f, pts: side === "draw" ? 0 : fin[2] }, cur.ob ? { ob: cur.ob } : {}));
+  const blade = ((ph.combos || [])[cur.bey] || {}).blade, md = (L.modes || {})[cur.bey], ms = modesOf(blade);
+  cur.battles.push(__spreadValues(__spreadValues({ bey: cur.bey, side, f, pts: side === "draw" ? 0 : fin[2] }, cur.ob ? { ob: cur.ob } : {}), ms && ms.includes(md) ? { mode: md } : {}));
   cur.bey = (cur.bey + 1) % 3;
   const back = cur.battles[cur.battles.length - 3];
   if (back && back.ob) cur.ob = back.ob;
@@ -165,7 +166,8 @@ function vLive() {
         <span class="muted" style="font-size:28px">\u2013</span>
         <div class="stat" style="text-align:center"><span class="small muted">${esc(cur.opp || "Avversario")}</span><b style="font-size:44px">${them}</b></div>
       </div>
-      <div class="stack" style="gap:6px"><span class="small muted">Trottola in campo</span><div class="row" style="flex-wrap:nowrap;gap:6px">${[0, 1, 2].map(beyBtn).join("")}</div></div>
+      <div class="stack" style="gap:6px"><span class="small muted">Trottola in campo</span><div class="row" style="flex-wrap:nowrap;gap:6px">${[0, 1, 2].map(beyBtn).join("")}</div>
+        ${modeBtns((ph.combos[cur.bey] || {}).blade, (L.modes || {})[cur.bey], "lv-mode", `data-i="${cur.bey}"`)}</div>
       ${vOppBlade(cur)}
       <div class="stack" style="gap:6px"><span class="small muted">Punto mio</span><div class="row" style="gap:6px">${finBtns("me")}</div></div>
       <div class="stack" style="gap:6px"><span class="small muted">Punto dell'avversario</span><div class="row" style="gap:6px">${finBtns("opp")}</div></div>
@@ -175,7 +177,7 @@ function vLive() {
         <button class="btn ghost" data-act="lv-forfeit" data-won="1">Vinto a tavolino</button>
         <button class="btn ghost" data-act="lv-forfeit" data-won="0">Perso a tavolino</button>
       </div>
-      ${cur.battles.length ? `<div class="row" style="gap:6px">${cur.battles.map((b) => `<span class="chip ${b.side === "me" ? "good" : b.side === "opp" ? "bad" : ""}">${b.bey + 1} \xB7 ${b.side === "draw" ? "pari" : (b.side === "me" ? "tu " : "lui ") + FINISH.find((x) => x[0] === b.f)[1]}${b.ob ? ` \xB7 vs ${esc(b.ob)}` : ""}</span>`).join("")}</div>` : ""}
+      ${cur.battles.length ? `<div class="row" style="gap:6px">${cur.battles.map((b) => `<span class="chip ${b.side === "me" ? "good" : b.side === "opp" ? "bad" : ""}">${b.bey + 1} \xB7 ${b.side === "draw" ? "pari" : (b.side === "me" ? "tu " : "lui ") + FINISH.find((x) => x[0] === b.f)[1]}${b.mode ? ` \xB7 ${esc(b.mode)}` : ""}${b.ob ? ` \xB7 vs ${esc(b.ob)}` : ""}</span>`).join("")}</div>` : ""}
     </div>
 
     ${vPhaseList("live")}
@@ -204,6 +206,12 @@ function liveClick(a, b) {
   }
   if (a === "lv-bey") {
     L.cur.bey = +b.dataset.i;
+    save();
+    render();
+    return true;
+  }
+  if (a === "lv-mode") {
+    L.modes = __spreadProps(__spreadValues({}, L.modes || {}), { [b.dataset.i]: b.dataset.v });
     save();
     render();
     return true;

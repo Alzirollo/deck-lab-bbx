@@ -186,7 +186,7 @@ function vStats() {
     if (open) {
       const cfg = /* @__PURE__ */ new Map();
       list.forEach((r) => {
-        const k = [r.ratchet || (isIntegrated(r.combo.blade) ? "integrato" : "ratchet ?"), r.bit || "?"].join(" \xB7 ");
+        const k = [r.ratchet || (isIntegrated(r.combo.blade) ? "integrato" : "ratchet ?"), r.bit || "?", r.mode || ""].filter(Boolean).join(" \xB7 ");
         const a = cfg.get(k) || [];
         a.push(r);
         cfg.set(k, a);

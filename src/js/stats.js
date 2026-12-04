@@ -112,7 +112,7 @@ function vStats(){
     const part=S.parts.find(q=>q.type==="blade"&&q.name===blade);
     let body="";
     if(open){
-      const cfg=new Map(); list.forEach(r=>{ const k=[r.ratchet||(isIntegrated(r.combo.blade)?"integrato":"ratchet ?"), r.bit||"?"].join(" · "); const a=cfg.get(k)||[]; a.push(r); cfg.set(k,a) });
+      const cfg=new Map(); list.forEach(r=>{ const k=[r.ratchet||(isIntegrated(r.combo.blade)?"integrato":"ratchet ?"), r.bit||"?", r.mode||""].filter(Boolean).join(" · "); const a=cfg.get(k)||[]; a.push(r); cfg.set(k,a) });
       const big=[...cfg.entries()].filter(([,l])=>l.length>=10).sort((a,b)=>b[1].length-a[1].length);
       const small=[...cfg.entries()].filter(([,l])=>l.length<10);
       const fin=FINISH.map(([f,l])=>{ const w=list.filter(r=>!r.draw&&r.won&&r.f===f).length, x=list.filter(r=>!r.draw&&!r.won&&r.f===f).length; return {l,w,x} });

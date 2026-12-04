@@ -24,6 +24,13 @@ const refId = (type, v, parts) => { const p=ref(type, v, parts); return p ? p.id
 const nm = (type, v) => { const p=ref(type, v); return p ? p.name : (v||"") };
 const bitShort = v => { const p=ref("bit", v); return p ? (p.code||p.name) : (v||"") };
 const isIntegrated = blade => { const p=ref("blade", blade); return !!(p && p.integrated) };
+// Modalità della lama (es. ["alta","bassa"] per Hells Nether), o null
+const modesOf = blade => { const p=ref("blade", blade); return p && Array.isArray(p.modes) && p.modes.length ? p.modes : null };
+// Pulsanti per scegliere la modalità: act = azione, extra = altri attributi data-
+function modeBtns(blade, cur, act, extra){
+  const m=modesOf(blade); if(!m) return "";
+  return `<div class="row" style="gap:6px;align-items:center"><span class="small muted">Modalità di ${esc(nm("blade",blade))}</span>${m.map(v=>`<button class="btn ${cur===v?"primary":"ghost"}" data-act="${act}" data-v="${esc(v)}" ${extra} aria-pressed="${cur===v}" style="padding:4px 12px">${esc(v)}</button>`).join("")}</div>`;
+}
 // Una combo mia scritta per esteso: "Wand Wizard 1-60 H"
 const comboText = c => c && c.blade ? `${nm("blade",c.blade)} ${c.ratchet?nm("ratchet",c.ratchet):(isIntegrated(c.blade)?"integrato":"ratchet ?")} ${c.bit?bitShort(c.bit):""}`.trim() : "—";
 const comboNames = c => c && c.blade ? {lama:nm("blade",c.blade), ratchet:c.ratchet?nm("ratchet",c.ratchet):"integrato", punta:c.bit?nm("bit",c.bit):""} : null;

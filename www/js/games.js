@@ -18,14 +18,14 @@ function games() {
   const out = [];
   const push = (c, won, draw, f, t, src, extra) => {
     if (!c || !c.blade) return;
-    out.push(__spreadValues({ combo: c, blade: nm("blade", c.blade), ratchet: c.ratchet ? nm("ratchet", c.ratchet) : "", bit: c.bit ? nm("bit", c.bit) : "", key: comboId(c), won, draw, f, t, src, wt: 1 }, extra));
+    out.push(__spreadValues({ combo: c, mode: c.mode || "", blade: nm("blade", c.blade), ratchet: c.ratchet ? nm("ratchet", c.ratchet) : "", bit: c.bit ? nm("bit", c.bit) : "", key: comboId(c), won, draw, f, t, src, wt: 1 }, extra));
   };
   const fromPhases = (phases, date, label) => {
     const t0 = (/* @__PURE__ */ new Date((date || "2000-01-01") + "T12:00:00")).getTime();
     (phases || []).forEach((ph, pi) => {
       const bt = (ph.matches || []).flatMap((m) => m.battles || []);
       if (bt.length) {
-        (ph.matches || []).forEach((m, mi) => (m.battles || []).forEach((b, bi) => push((ph.combos || [])[b.bey], b.side === "me", b.side === "draw", b.f, t0 + pi * 1e5 + mi * 1e3 + bi, "torneo", __spreadValues({ ev: label }, b.ob ? { oppBlade: b.ob } : {}))));
+        (ph.matches || []).forEach((m, mi) => (m.battles || []).forEach((b, bi) => push((ph.combos || [])[b.bey], b.side === "me", b.side === "draw", b.f, t0 + pi * 1e5 + mi * 1e3 + bi, "torneo", __spreadValues(__spreadValues({ ev: label }, b.ob ? { oppBlade: b.ob } : {}), b.mode ? { mode: b.mode } : {}))));
         return;
       }
       const w = +ph.wins || 0, l = +ph.losses || 0;

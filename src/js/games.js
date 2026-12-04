@@ -4,16 +4,16 @@
 //  - allenamento: peso dell'arena (vedi trainWeight), la metà se mia contro mia, corretto per il lancio da solo
 //  - torneo segnato solo con vittorie e sconfitte: ogni incontro vale per tutte e tre le combo della fase (agg:true).
 //    Entra nell'indice del Builder; nei grafici no, perché non si sa quale trottola ha giocato.
-// Ogni voce: {combo, blade, ratchet, bit (nomi), key (id della configurazione), won, draw, f, t, src, wt, ev|arena, agg, oppBlade (lama avversaria, se segnata)}
+// Ogni voce: {combo, blade, ratchet, bit (nomi), key (id della configurazione), won, draw, f, t, src, wt, ev|arena, agg, oppBlade (lama avversaria, se segnata), mode (modalità della lama, es. alta/bassa)}
 function games(){
   const out=[];
   const push=(c,won,draw,f,t,src,extra)=>{ if(!c||!c.blade) return;
-    out.push({combo:c, blade:nm("blade",c.blade), ratchet:c.ratchet?nm("ratchet",c.ratchet):"", bit:c.bit?nm("bit",c.bit):"", key:comboId(c), won, draw, f, t, src, wt:1, ...extra}) };
+    out.push({combo:c, mode:c.mode||"", blade:nm("blade",c.blade), ratchet:c.ratchet?nm("ratchet",c.ratchet):"", bit:c.bit?nm("bit",c.bit):"", key:comboId(c), won, draw, f, t, src, wt:1, ...extra}) };
   const fromPhases=(phases,date,label)=>{ const t0=new Date((date||"2000-01-01")+"T12:00:00").getTime();
     (phases||[]).forEach((ph,pi)=>{
       const bt=(ph.matches||[]).flatMap(m=>m.battles||[]);
       if(bt.length){ (ph.matches||[]).forEach((m,mi)=>(m.battles||[]).forEach((b,bi)=>
-        push((ph.combos||[])[b.bey], b.side==="me", b.side==="draw", b.f, t0+pi*1e5+mi*1e3+bi, "torneo", {ev:label, ...(b.ob?{oppBlade:b.ob}:{})}))); return }
+        push((ph.combos||[])[b.bey], b.side==="me", b.side==="draw", b.f, t0+pi*1e5+mi*1e3+bi, "torneo", {ev:label, ...(b.ob?{oppBlade:b.ob}:{}), ...(b.mode?{mode:b.mode}:{})}))); return }
       const w=+ph.wins||0, l=+ph.losses||0;
       (ph.combos||[]).forEach(c=>{ if(w) push(c,true,false,"",t0+pi*1e5,"torneo",{ev:label, wt:w, agg:true}); if(l) push(c,false,false,"",t0+pi*1e5,"torneo",{ev:label, wt:l, agg:true}) });
     }) };

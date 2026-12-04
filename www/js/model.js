@@ -50,6 +50,15 @@ const isIntegrated = (blade) => {
   const p = ref("blade", blade);
   return !!(p && p.integrated);
 };
+const modesOf = (blade) => {
+  const p = ref("blade", blade);
+  return p && Array.isArray(p.modes) && p.modes.length ? p.modes : null;
+};
+function modeBtns(blade, cur, act, extra) {
+  const m = modesOf(blade);
+  if (!m) return "";
+  return `<div class="row" style="gap:6px;align-items:center"><span class="small muted">Modalit\xE0 di ${esc(nm("blade", blade))}</span>${m.map((v) => `<button class="btn ${cur === v ? "primary" : "ghost"}" data-act="${act}" data-v="${esc(v)}" ${extra} aria-pressed="${cur === v}" style="padding:4px 12px">${esc(v)}</button>`).join("")}</div>`;
+}
 const comboText = (c) => c && c.blade ? `${nm("blade", c.blade)} ${c.ratchet ? nm("ratchet", c.ratchet) : isIntegrated(c.blade) ? "integrato" : "ratchet ?"} ${c.bit ? bitShort(c.bit) : ""}`.trim() : "\u2014";
 const comboNames = (c) => c && c.blade ? { lama: nm("blade", c.blade), ratchet: c.ratchet ? nm("ratchet", c.ratchet) : "integrato", punta: c.bit ? nm("bit", c.bit) : "" } : null;
 const comboId = (c) => c && c.blade ? [refId("blade", c.blade), c.ratchet ? refId("ratchet", c.ratchet) : "", c.bit ? refId("bit", c.bit) : ""].join("|") : "";

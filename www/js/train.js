@@ -82,6 +82,7 @@ function vTrain() {
     const m = [];
     if (!x.ratchet && !isIntegrated(x.blade)) m.push(`il ratchet di ${nm("blade", x.blade)}`);
     if (!x.bit) m.push(`la punta di ${nm("blade", x.blade)}`);
+    if (modesOf(x.blade) && !x.mode) m.push(`la modalit\xE0 di ${nm("blade", x.blade)}`);
     return m;
   };
   const miss = [...missing(c.a, "della combo A"), ...c.b.mine === false ? [] : missing(c.b, "della combo B")];
@@ -105,10 +106,10 @@ function vTrain() {
     <p class="muted">Scegli le due combo e l'arena: restano fissate finch\xE9 non le cambi. Ogni scontro conta nell'indice del Builder meno di un torneo, e tra due combo tue conta la met\xE0 che contro un avversario. Sull'arena Hasbro conta poco, e quasi niente per le combo di difesa.</p>
     <div class="row" role="radiogroup" aria-label="Arena">${ARENAS.map(([k, l]) => `<button class="btn ${c.arena === k ? "primary" : ""}" data-act="tr-arena" data-k="${k}" role="radio" aria-checked="${c.arena === k}">${l}</button>`).join("")}</div>
     <div class="grid2">
-      <div class="combo"><span class="slot">COMBO A \xB7 MIA</span><div class="row" style="gap:6px">${mineSel("a", c.a)}</div></div>
+      <div class="combo"><span class="slot">COMBO A \xB7 MIA</span><div class="row" style="gap:6px">${mineSel("a", c.a)}</div>${modeBtns(c.a.blade, c.a.mode, "tr-mode", 'data-side="a"')}</div>
       <div class="combo"><div class="row" style="justify-content:space-between"><span class="slot">COMBO B</span>
           <span class="row" style="gap:4px"><button class="btn ${c.b.mine !== false ? "primary" : ""}" data-act="tr-bown" data-mine="1">Mia</button><button class="btn ${c.b.mine === false ? "primary" : ""}" data-act="tr-bown" data-mine="0">Avversaria</button></span></div>
-        <div class="row" style="gap:6px">${c.b.mine === false ? oppInp(c.b) : mineSel("b", c.b)}</div>
+        <div class="row" style="gap:6px">${c.b.mine === false ? oppInp(c.b) : mineSel("b", c.b)}</div>${c.b.mine === false ? "" : modeBtns(c.b.blade, c.b.mode, "tr-mode", 'data-side="b"')}
         ${c.b.mine === false ? `<p class="small muted">Scrivi solo quello che sai, anche niente: resta \u201Cavversario sconosciuto\u201D.</p>` : ""}
       </div>
     </div>
@@ -192,6 +193,12 @@ function trainClick(a, b) {
     save();
     render();
   }
+  if (a === "tr-mode") {
+    const s = b.dataset.side;
+    c[s] = __spreadProps(__spreadValues({}, c[s]), { mode: b.dataset.v });
+    save();
+    render();
+  }
   if (a === "tr-pt" || a === "tr-draw") {
     const side = a === "tr-draw" ? "draw" : b.dataset.side, f = a === "tr-draw" ? "draw" : b.dataset.f;
     const pts = side === "draw" ? 0 : FINISH.find((x) => x[0] === f)[2];
@@ -238,6 +245,7 @@ function trainChange(t) {
   c[side] = __spreadProps(__spreadValues({}, c[side]), { [k]: t.value.trim() });
   if (k === "blade" && side !== "b" || k === "blade" && c.b.mine !== false) {
     if (isIntegrated(t.value)) c[side].ratchet = "";
+    delete c[side].mode;
   }
   save();
   render();
