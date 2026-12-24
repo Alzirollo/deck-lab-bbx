@@ -141,8 +141,9 @@ function buildDecks(){
   const sc=scorer(), ci=comboIndex();
   // Tutte le combo possibili lama + ratchet + punta, con il loro punteggio
   const C=[];
-  B.forEach((b,bi)=>{ const rs=b.integrated?[-1]:R.map((_,i)=>i);
-    rs.forEach(ri=>T.forEach((t,ti)=>{ C.push({bi,ri,ti,s:comboScore(b,ri<0?INTEGRATED:R[ri],t,sc,ci).score}) })) });
+  // lama o punta con il ratchet integrato (ri=-1): niente ratchet a parte; le due insieme non si montano
+  B.forEach((b,bi)=>T.forEach((t,ti)=>{ if(b.integrated && t.rib) return; const rs=(b.integrated||t.rib)?[-1]:R.map((_,i)=>i);
+    rs.forEach(ri=>{ C.push({bi,ri,ti,s:comboScore(b,ri<0?INTEGRATED:R[ri],t,sc,ci).score}) }) }));
   const slots=slotsOf().map(x=>({b:B.findIndex(p=>p.id===(x&&x.blade)), r:R.findIndex(p=>p.id===(x&&x.ratchet)), t:T.findIndex(p=>p.id===(x&&x.bit))}));
   const pinned=slots.map(x=>x.b>=0||x.r>=0||x.t>=0);
   const cand=slots.map(x=>C.map((c,i)=>i).filter(i=>{const c=C[i]; return (x.b<0||c.bi===x.b)&&(x.r<0||c.ri===x.r)&&(x.t<0||c.ti===x.t)}).sort((a,b)=>C[b].s-C[a].s));

@@ -89,6 +89,22 @@ const go = (pg, t) => pg.evaluate(t => { tab = t; render() }, t);
     await pg.evaluate(() => { S.live = null; S.decks = S.decks.filter(d => d.id !== 'tn'); render() });
   }
   check('modalità senza errori', !pg.errors.length, pg.errors);
+  // CX dal nome sulla scatola, con ratchet e punta attaccati; Turbo ha il ratchet integrato
+  const cx = await pg.evaluate(() => { const before = S.parts.length;
+    const r1 = addCxBox('Pegasus Blast ATr'), r2 = addCxBox('Brachio Whip OW5-70Nr');
+    const nw = S.parts.slice(before).map(p => p.type + ':' + p.name + (p.rib ? '*' : '')).join(',');
+    const turbo = S.parts.find(p => p.type === 'bit' && p.code === 'Tr');
+    return [r1.ok && r2.ok, nw, !!(turbo && turbo.rib), r1.msg + ' | ' + r2.msg] });
+  check('CX: Pegasus Blast ATr e Brachio Whip OW5-70Nr aggiunti coi loro pezzi', cx[0] && cx[2] && /mainblade:Whip/.test(cx[1]) && /overblade:Outer/.test(cx[1]) && /ratchet:5-70/.test(cx[1]), cx);
+  const tb = await pg.evaluate(() => { const t = S.parts.find(p => p.type === 'bit' && p.code === 'Tr'); t.qty = 1; t.avoid = false;
+    S.parts.forEach(p => { if (p.type === 'assist' && p.name === 'Assault') p.qty = 1 });
+    const old = S.settings.slots; S.settings.slots = [{bit: t.id}, {}, {}];
+    render(); const r = buildDecks(); S.settings.slots = old; if (r.error) return ['err', JSON.stringify(r.error)];
+    const all = r.decks.flatMap(d => d.combos);
+    const withT = all.filter(c => c.t && c.t.id === t.id);
+    return [withT.length, withT.length > 0 && withT.every(c => c.r.id === 'int'), comboText({blade: S.parts.find(p => p.type === 'blade').id, ratchet: '', bit: t.id})] });
+  check('builder: con Turbo il ratchet è integrato', tb[1] === true && /integrato/.test(tb[2]), tb);
+  check('CX senza errori', !pg.errors.length, pg.errors);
   fs.unlinkSync(path.join(SRC, '_test.html')); await b.close();
   console.log(fails ? `\n${fails} controlli falliti` : '\ntutto a posto'); process.exit(fails ? 1 : 0);
 })();

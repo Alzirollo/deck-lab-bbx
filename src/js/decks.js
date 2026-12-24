@@ -11,9 +11,11 @@ const ownedOf = type => byName(S.parts.filter(p=>p.type===type && (+p.qty||0)>0)
 function savedComboRow(d,c,i){
   const blade=nm("blade",c.blade);
   // valore = id del pezzo; se il pezzo salvato non è più tra i tuoi resta comunque in elenco
-  const sel=(type,lab)=>{ const list=ownedOf(type), cur=refId(type,c[type]); const all=list.some(p=>p.id===cur)?list:list.concat([{id:cur, name:nm(type,c[type])}]);
+  // con una lama a ratchet integrato non si offrono punte che hanno anche loro il ratchet (Turbo)
+  const sel=(type,lab)=>{ const list=ownedOf(type).filter(p=>!(type==="bit" && p.rib && isIntegrated(c.blade))), cur=c[type]?refId(type,c[type]):"";
+    const all=!cur?[{id:"", name:"scegli"}].concat(list):list.some(p=>p.id===cur)?list:list.concat([{id:cur, name:nm(type,c[type])}]);
     return `<select data-dk="${d.id}" data-i="${i}" data-dt="${type}" aria-label="${lab} di ${esc(blade)}">${all.map(p=>`<option value="${esc(p.id)}" ${p.id===cur?"selected":""}>${esc(type==="bit"&&p.code?bitLabel(p):p.name)}</option>`).join("")}</select>` };
-  const rSel = !c.ratchet ? `<span class="chip">ratchet integrato</span>` : sel("ratchet","Ratchet");
+  const rSel = noRatchet(c) ? `<span class="chip">ratchet integrato</span>` : sel("ratchet","Ratchet");
   const tSel = sel("bit","Punta");
   return `<div class="stack" style="gap:4px"><b class="small">${esc(blade)}</b><div class="dk-sel">${rSel}${tSel}</div></div>`;
 }

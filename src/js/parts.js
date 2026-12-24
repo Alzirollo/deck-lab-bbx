@@ -3,22 +3,27 @@
 // Le due parole sono main blade e lock chip, in qualunque ordine; le lettere finali sono over blade (se due) e assist blade.
 function addCxBox(text){
   const w=String(text).trim().split(/\s+/);
-  let letters=""; if(w.length>2 && /^[A-Za-z]{1,2}$/.test(w[w.length-1])) letters=w.pop().toUpperCase();
-  // a volte la sigla del ratchet è attaccata, es. "GV8-70UN": tengo solo le lettere iniziali
-  else if(w.length>2 && /^[A-Za-z]{1,2}\d/.test(w[w.length-1])) letters=w.pop().match(/^[A-Za-z]{1,2}/)[0].toUpperCase();
+  // ultima parola: lettere delle blade (1 o 2) ed eventualmente ratchet e punta attaccati, es. "GV", "ATr", "OW5-70Nr"
+  let letters="", ratchetN="", bitC="";
+  if(w.length>2){ const last=w[w.length-1];
+    const m=last.match(/^([A-Z]{1,2})(\d+-\d+)?([A-Z][A-Za-z]*)?$/) || last.toUpperCase().match(/^([A-Z]{1,2})(\d+-\d+)?$/);
+    if(m){ w.pop(); letters=m[1].toUpperCase(); ratchetN=m[2]||""; bitC=m[3]||"" } }
   if(w.length!==2 || !letters) return {ok:false, msg:"Scrivi il nome come sulla scatola, per esempio Armor Knight GV"};
   const asChip=n=>catalogMatch("lockchip",n), asMain=n=>catalogMatch("mainblade",n);
   let [chipN, mainN] = asChip(w[1]) && !asChip(w[0]) ? [w[1], w[0]] : asChip(w[0]) ? [w[0], w[1]] : asMain(w[0]) ? [w[1], w[0]] : [w[1], w[0]];
   const want=[["lockchip",chipN],["mainblade",mainN]];
   if(letters.length===2) want.push(["overblade",letters[0]]);
   want.push(["assist",letters[letters.length-1]]);
+  if(ratchetN) want.push(["ratchet",ratchetN]);
+  if(bitC) want.push(["bit",bitC]);
   const done=[];
   for(const [type,n] of want){
-    const c=catalogMatch(type,n); const name=c?(type==="mainblade"||type==="lockchip"?n:c.jp):n;
-    const ex=S.parts.find(p=>p.type===type && (catKey(p.name)===catKey(name) || (c && p.cat===c.jp)));
+    const c=type==="ratchet"?null:type==="bit"?catalogMatch("bit",n,n):catalogMatch(type,n);
+    const name=c?(type==="mainblade"||type==="lockchip"?n:c.jp):n;
+    const ex=S.parts.find(p=>p.type===type && (catKey(p.name)===catKey(name) || (c && p.cat===c.jp) || (type==="bit" && c && p.code===c.code)));
     if(ex){ ex.qty=(+ex.qty||0)+1; done.push(`${TYPE_LABEL[type]} ${ex.name} (ora ${ex.qty})`); continue }
-    const p=autoCatalog({id:uid(), type, name, code:"", metaName:"", kind:"", qty:1, avoid:false, note:""}); if(!p.metaName && type==="assist") p.metaName=matchName(p);
-    S.parts.push(p); done.push(`${TYPE_LABEL[type]} ${p.name}${p.cat&&catKey(p.cat)!==catKey(p.name)?` (in Giappone ${p.cat})`:""}`);
+    const p=autoCatalog({id:uid(), type, name, code:type==="bit"&&c?c.code:"", metaName:"", kind:"", qty:1, avoid:false, note:""}); if(!p.metaName && ["assist","ratchet","bit"].includes(type)) p.metaName=matchName(p);
+    S.parts.push(p); done.push(`${TYPE_LABEL[type]} ${p.name}${p.cat&&catKey(p.cat)!==catKey(p.name)?` (in Giappone ${p.cat})`:""}${p.rib?" (ratchet integrato)":""}`);
   }
   return {ok:true, msg:"Aggiunti: "+done.join(", ")};
 }
@@ -27,7 +32,7 @@ function catLine(p){
   if(!["blade","bit",...CX_TYPES].includes(p.type)) return "";
   if(!p.cat) return ["blade","bit","mainblade"].includes(p.type) ? `<div class="small muted" style="margin-top:2px">non riconosciuto: scegli il tipo</div>` : "";
   const c=catalogMatch(p.type,p.name,p.code); if(!c) return "";
-  const bits=[catKey(c.jp)!==catKey(p.name)?`in Giappone ${esc(c.jp)}`:"", c.integrated?"ratchet integrato":"", c.left?"gira a sinistra":""].filter(Boolean);
+  const bits=[catKey(c.jp)!==catKey(p.name)?`in Giappone ${esc(c.jp)}`:"", c.integrated||c.rib?"ratchet integrato":"", c.left?"gira a sinistra":""].filter(Boolean);
   return bits.length?`<div class="small muted" style="margin-top:2px">${bits.join(" · ")}</div>`:"";
 }
 // Tipo: automatico dal catalogo, oppure scelto a mano
@@ -59,7 +64,7 @@ function vParts(){
   const cxN=cxBlades(true).length;
   const groups=["blade","ratchet","bit"].map(t=>`<section class="panel">${table(t)}</section>`).join("")+`<section class="panel">
     <h2>Sistema CX</h2>
-    <p class="muted">Una lama CX si monta con un lock chip, una main blade e una assist blade; alcune (CX Expand) hanno anche una over blade, che è facoltativa. Le lettere dopo il nome indicano over e assist blade: in Armor Knight GV il lock chip è Knight, la main blade è Armor (in Giappone Fortress), G è la over blade Guard e V l'assist blade Vertical. Il Builder prova tutte le combinazioni dei pezzi CX che hai, con e senza over blade, e le tratta come lame normali; nel deck ogni pezzo CX si usa una volta sola. Per il nome nei tornei conta lock chip + main blade col nome giapponese, per esempio Knight Fortress.</p>
+    <p class="muted">Una lama CX si monta con un lock chip, una main blade e una assist blade; alcune (CX Expand) hanno anche una over blade, che è facoltativa. Le lettere dopo il nome indicano over e assist blade: in Armor Knight GV il lock chip è Knight, la main blade è Armor (in Giappone Fortress), G è la over blade Guard e V l'assist blade Vertical. Se dopo le lettere c'è anche ratchet e punta (Brachio Whip OW5-70Nr, Pegasus Blast ATr) li aggiungo insieme: Tr è la punta Turbo, che ha il ratchet integrato, quindi nelle combo con Turbo il ratchet resta vuoto. Il Builder prova tutte le combinazioni dei pezzi CX che hai, con e senza over blade, e le tratta come lame normali; nel deck ogni pezzo CX si usa una volta sola. Per il nome nei tornei conta lock chip + main blade col nome giapponese, per esempio Knight Fortress.</p>
     ${cxN?`<p class="small">Con i tuoi pezzi puoi montare <b>${cxN}</b> lam${cxN===1?"a":"e"} CX.</p>`:""}
     ${CX_TYPES.map(table).join("")}
   </section>`;

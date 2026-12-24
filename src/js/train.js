@@ -20,7 +20,7 @@ function trainWeightBase(arena, c){
 function trainCur(){ if(!S.train||!S.train.cur) S.train={cur:{a:{}, b:{mine:true}, arena:"torneo"}}; const c=S.train.cur; if(!c.sid) c.sid=uid(); return c }
 const newSession = c => { c.sid=uid() };
 const comboKey = x => [x&&x.mine===false?"o":"m", (x&&x.blade)||"?", (x&&x.ratchet)||"?", (x&&x.bit)||"?"].join("|");
-const comboLabel = (x,mine) => { if(mine===false){ const p=[x.blade,x.ratchet,x.bit].filter(Boolean); return p.length?p.join(" "):"avversario sconosciuto" } return [x.blade?nm("blade",x.blade):"?", x.ratchet?nm("ratchet",x.ratchet):(x.blade&&isIntegrated(x.blade)?"integrato":"?"), x.bit?bitShort(x.bit):"?"].join(" ") };
+const comboLabel = (x,mine) => { if(mine===false){ const p=[x.blade,x.ratchet,x.bit].filter(Boolean); return p.length?p.join(" "):"avversario sconosciuto" } return [x.blade?nm("blade",x.blade):"?", x.ratchet?nm("ratchet",x.ratchet):(x.blade&&noRatchet(x)?"integrato":"?"), x.bit?bitShort(x.bit):"?"].join(" ") };
 function trainTally(list){ return list.reduce((t,e)=>{ if(e.side==="a"){ t.a++; t.pa+=e.pts } else if(e.side==="b"){ t.b++; t.pb+=e.pts } else t.d++; t.f[e.side+":"+e.f]=(t.f[e.side+":"+e.f]||0)+1; return t },{a:0,b:0,d:0,pa:0,pb:0,f:{}}) }
 let trainShowAll=false;
 function vTrain(){
@@ -28,14 +28,14 @@ function vTrain(){
   const mineSel=(side,x)=>["blade","ratchet","bit"].map(type=>{
     const list=choicesOf(type,true).filter(p=>(+p.qty||0)>0);
     const v=x[type]?refId(type,x[type]):"";
-    if(type==="ratchet" && x.blade && isIntegrated(x.blade)) return `<span class="chip">ratchet integrato</span>`;
+    if(type==="ratchet" && x.blade && noRatchet(x)) return `<span class="chip">ratchet integrato</span>`;
     return `<select data-tr="${side}" data-cf="${type}" aria-label="${TYPE_LABEL[type]}"><option value="">${TYPE_LABEL[type]}</option>${list.map(p=>{const val=p.id; return `<option value="${esc(val)}" ${val===v?"selected":""}>${esc(type==="bit"?bitLabel(p):p.name)}${p.avoid?" (da evitare)":""}</option>`}).join("")}</select>`;
   }).join("");
   const oppInp=x=>["blade","ratchet","bit"].map(type=>`<input data-tr="b" data-cf="${type}" data-ac="${type}" autocomplete="off" value="${esc(x[type]||"")}" placeholder="${TYPE_LABEL[type]} (se la sai)" aria-label="${TYPE_LABEL[type]} avversaria" style="flex:1;min-width:120px">`).join("");
   const names=type=>[...new Set([...(meta()[type]||[]).map(r=>r[0]), ...S.parts.filter(p=>p.type===type).map(p=>p.name)])];
 
   // una combo mia si registra solo completa: lama, ratchet (se non è integrato) e punta
-  const missing=(x,lab)=>{ if(!x.blade) return [`la lama ${lab}`]; const m=[]; if(!x.ratchet && !isIntegrated(x.blade)) m.push(`il ratchet di ${nm("blade",x.blade)}`); if(!x.bit) m.push(`la punta di ${nm("blade",x.blade)}`); if(modesOf(x.blade) && !x.mode) m.push(`la modalità di ${nm("blade",x.blade)}`); return m };
+  const missing=(x,lab)=>{ if(!x.blade) return [`la lama ${lab}`]; const m=[]; if(!x.ratchet && !noRatchet(x)) m.push(`il ratchet di ${nm("blade",x.blade)}`); if(!x.bit) m.push(`la punta di ${nm("blade",x.blade)}`); if(modesOf(x.blade) && !x.mode) m.push(`la modalità di ${nm("blade",x.blade)}`); return m };
   const miss=[...missing(c.a,"della combo A"), ...(c.b.mine===false?[]:missing(c.b,"della combo B"))];
   const ready=!miss.length;
   // scontri della sessione; se hai scambiato A e B, i lati si leggono al contrario
@@ -124,5 +124,6 @@ function trainChange(t){
   if(((c[side]||{})[k]||"")!==t.value.trim()) newSession(c); // pezzo cambiato: si riparte da 0-0
   c[side]={...c[side], [k]:t.value.trim()};
   if(k==="blade" && side!=="b"||k==="blade"&&c.b.mine!==false){ if(isIntegrated(t.value)) c[side].ratchet=""; delete c[side].mode }
+  if(k==="bit" && (side!=="b"||c.b.mine!==false) && isRib(t.value)) c[side].ratchet=""; // Turbo: niente ratchet a parte
   save(); render(); return true;
 }

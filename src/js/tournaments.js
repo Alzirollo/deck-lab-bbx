@@ -103,7 +103,7 @@ function vLive(){
     <div class="combo">
       <span class="slot">DECK ${ph.label.toUpperCase()}</span>
       ${editing?`${[0,1,2].map(j=>{const c=ph.combos[j]||{}; return `<div class="row"><select data-lvc="${j}" data-cf="blade" aria-label="Lama ${j+1}">${opt("blade",c.blade)}</select><select data-lvc="${j}" data-cf="ratchet" aria-label="Ratchet ${j+1}">${opt("ratchet",c.ratchet)}</select><select data-lvc="${j}" data-cf="bit" aria-label="Punta ${j+1}">${opt("bit",c.bit)}</select></div>`}).join("")}
-        <p class="small muted">Per una lama con ratchet integrato lascia il ratchet vuoto.</p>`
+        <p class="small muted">Per una lama o una punta con ratchet integrato (es. Turbo) lascia il ratchet vuoto.</p>`
       :ph.combos.map((c,j)=>`<span class="mono small">${j+1}. ${esc(comboText(c))}</span>`).join("")}
       <div class="row"><select data-lvfill="1" aria-label="Cambia deck">${fillOpts}</select></div>
     </div>

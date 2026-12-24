@@ -3,6 +3,7 @@ document.getElementById("main").addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.dk){ const d=S.decks.find(x=>x.id===t.dataset.dk), c=d&&d.combos[+t.dataset.i]; if(c){
       c[t.dataset.dt==="ratchet"?"ratchet":"bit"]=t.value;
+      if(t.dataset.dt==="bit" && isRib(t.value)) c.ratchet=""; // Turbo: niente ratchet a parte
       rescoreDeck(d); save(); render(); toast("Deck aggiornato") } return }
   if(t.dataset.deckname){ const d=S.decks.find(x=>x.id===t.dataset.deckname); if(d){ d.name=t.value.trim()||d.name; save(); toast("Nome del deck salvato") } return }
   if(t.id==="tr-solo"||t.id==="tr-alt"){ const c=trainCur(); c[t.id==="tr-solo"?"solo":"alt"]=t.checked; if(t.id==="tr-solo" && !c.first) c.first="a"; save(); render(); return }
@@ -28,7 +29,7 @@ document.getElementById("main").addEventListener("change",e=>{
     sl.forEach((x,j)=>{ if(j!==i && x[k]===t.value) delete x[k] });
     // chi resta nella trottola senza essere fissato viene ricalcolato
     sl[i][k]=t.value; const part=S.parts.find(p=>p.id===t.value);
-    if(k==="blade" && part && part.integrated) delete sl[i].ratchet;
+    if((k==="blade" && part && part.integrated) || (k==="bit" && part && part.rib)) delete sl[i].ratchet;
     S.settings.slots=sl; viewIdx=0; aiResult=null; save(); render() }
   // Modulo torneo: i campi delle fasi aggiornano la bozza senza ridisegnare
   if(form && t.dataset.ph!=null){ const ph=form.phases[+t.dataset.ph]; if(!ph) return;
